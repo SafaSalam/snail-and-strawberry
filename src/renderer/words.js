@@ -1,9 +1,12 @@
 // Time in words. The app never shows a number or a clock.
 const COUNT = ['', 'an', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 function spell(minutes) {
-  if (minutes < 1) return 'nothing yet';
-  if (minutes < 8) return 'just a moment';
-  if (minutes < 20) return 'a little while';
+  if (minutes <= 0) return 'nothing yet';
+  if (minutes < 1) return 'less than a minute';
+  if (minutes < 3) return 'a minute or two';
+  if (minutes < 7.5) return 'about five minutes';
+  if (minutes < 12.5) return 'about ten minutes';
+  if (minutes < 20) return 'a quarter of an hour';
   if (minutes < 38) return 'about half an hour';
   if (minutes < 53) return 'most of an hour';
   if (minutes < 75) return 'about an hour';
