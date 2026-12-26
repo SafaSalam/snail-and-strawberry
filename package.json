@@ -1,7 +1,7 @@
 {
   "name": "snail-and-strawberry",
   "productName": "Snail and Strawberry",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "A focus app with no clock: wind a snail's glass shell and work until it is full of light.",
   "main": "src/main.js",
   "private": true,
