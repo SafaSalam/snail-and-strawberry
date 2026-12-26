@@ -1,0 +1,37 @@
+{
+  "name": "snail-and-strawberry",
+  "productName": "Snail and Strawberry",
+  "version": "0.1.0",
+  "description": "A focus app with no clock: wind a snail's glass shell and work until it is full of light.",
+  "main": "src/main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.js",
+    "dist": "electron-builder --win --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "@fontsource/delius-swash-caps": "^6.0.0"
+  },
+  "author": "Snail and Strawberry",
+  "build": {
+    "appId": "app.snail-and-strawberry",
+    "files": [
+      "src/**/*",
+      "node_modules/@fontsource/delius-swash-caps/**/*"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "Snail-and-Strawberry-Setup.${ext}"
+    }
+  }
+}
