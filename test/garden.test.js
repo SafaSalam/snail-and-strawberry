@@ -49,7 +49,7 @@ test('the small animations start and finish by themselves', () => {
   const steps = (g, s) => { for (let i = 0; i < s * 20; i++) { g.tick(0.05); g.draw(ctx()); } }, g = make({ minutes: 120 });
   dragTo(g, 0.5); assert.ok(g.state.spin > 3); steps(g, 0.5); assert.ok(g.state.dizzy > 0.5); steps(g, 8); assert.ok(g.state.dizzy < 0.05 && Math.abs(g.state.twist) < 0.001);
   let rippled = false; for (let i = 0; i < 300; i++) { g.tick(0.05); rippled = rippled || g.state.pulse > 0; } assert.ok(rippled);
-  g.state.u = 0.99999; g.tick(1); assert.ok(g.state.petals.length > 0); let danced = false; for (let i = 0; i < 400; i++) { g.tick(0.05); danced = danced || g.state.joy > 0; } assert.ok(danced); assert.equal(g.state.petals.length, 0); assert.equal(g.state.joy, 0); assert.equal(g.state.bits.length, 0);
+  g.state.u = 0.99999; g.tick(1); assert.ok(g.state.petals.length > 0); let danced = false; for (let i = 0; i < 480; i++) { /* the slowest petal needs 21 seconds */ g.tick(0.05); danced = danced || g.state.joy > 0; } assert.ok(danced); assert.equal(g.state.petals.length, 0); assert.equal(g.state.joy, 0); assert.equal(g.state.bits.length, 0);
 });
 test('reduced motion turns the extra animation off', () => {
   const g = make({ minutes: 120, still: true }); dragTo(g, 0.9); g.move(876, 352); run(g, 30); g.state.u = 0.99999; for (let i = 0; i < 300; i++) g.tick(0.05);
