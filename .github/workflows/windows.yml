@@ -1,0 +1,35 @@
+name: Windows installer
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run dist
+      - name: Install it and check that it opens
+        shell: pwsh
+        run: |
+          Start-Process dist/Snail-and-Strawberry-Setup.exe -ArgumentList '/S' -Wait
+          $exe = Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter 'Snail and Strawberry.exe' | Select-Object -First 1
+          if (-not $exe) { throw 'The app was not installed' }
+          $app = Start-Process $exe.FullName -PassThru
+          Start-Sleep 10
+          if ($app.HasExited) { throw "The app closed with code $($app.ExitCode)" }
+          Stop-Process -Id $app.Id
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Snail-and-Strawberry-Setup
+          path: dist/Snail-and-Strawberry-Setup.exe
+          if-no-files-found: error
