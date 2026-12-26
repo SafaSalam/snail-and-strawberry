@@ -17,11 +17,18 @@ const RIDERS = {
     g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 2 * s; g.beginPath(); for (let i = 2; i < 10; i++) g.lineTo(...side(i, 1, -1.5)); g.stroke(); g.restore();
     for (const m of [-1, 1]) { g.fillStyle = '#2a0f3a'; const [x, y] = side(1, m, 6.2); ell(g, x, y, 1.9 * s); }
   },
-  // A baby snail walking along whichever wall is underneath.
-  baby(g, u, t, k) {
-    const s = fit(u, 1.4), [x, y] = onShell(u), a = heading(u), st = 1 + Math.sin(t * 4) * 0.05; g.translate(x, y); g.rotate(a); const up = clamp(Math.cos(a) * 7, -1, 1); g.scale(s, s * (Math.abs(up) < 0.05 ? 0.05 : up)); g.translate(0, 23); g.shadowColor = 'rgba(255,200,140,.95)'; g.shadowBlur = 24 * s * k;
-    g.save(); g.scale(st, 1); g.fillStyle = '#ffe3cf'; g.beginPath(); g.moveTo(-34, 0); g.quadraticCurveTo(-14, -11, 6, -9); g.quadraticCurveTo(15, -12, 16, -22); g.quadraticCurveTo(26, -33, 34, -21); g.quadraticCurveTo(36, 0, 22, 1); g.closePath(); g.fill(); g.shadowBlur = 0; g.strokeStyle = '#ffe3cf'; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); g.moveTo(21, -25); g.lineTo(18, -38); g.moveTo(28, -25); g.lineTo(32, -36); g.stroke(); g.fillStyle = '#2a0f3a'; ell(g, 18, -39, 3.4); ell(g, 32, -37, 3.4); g.fillStyle = '#fff'; ell(g, 17, -40.2, 1.1); ell(g, 31, -38.2, 1.1); g.fillStyle = 'rgba(255,100,130,.6)'; ell(g, 27, -13, 3.6, 2.4); g.restore();
-    g.fillStyle = ball(g, -7, -22, 19, [[0, '#fff3cf'], [0.5, '#ffc46b'], [1, '#ee7d5a']], -12, -28); ell(g, -7, -22, 18); g.strokeStyle = 'rgba(168,60,80,.75)'; g.lineWidth = 2.2; g.beginPath(); for (let q = 0.3; q < 13; q += 0.25) g.lineTo(-7 + Math.cos(q) * q * 1.2, -22 + Math.sin(q) * q * 1.2); g.stroke();
+  // A baby snail that fetches stars from the lit part of the shell and carries them to the front.
+  baby(g, u, t, k, { front = u, back = 0, face = 1, flip = 1, pace = 0, star = 0, pop = 0 } = {}) {
+    if (pop > 0) { const [x, y] = onShell(front); sparkle(g, x, y, 34 * fit(front, 1) * Math.sin(pop * Math.PI), '#fff3c4', Math.sin(pop * Math.PI)); }
+    const at = front - back, s = fit(at, 1.4), [x, y] = onShell(at), a = heading(at), least = (v) => Math.abs(v) < 0.12 ? 0.12 : v, turn = least(face);
+    const step = Math.sin(t * 6.5), push = pace * step, sway = Math.sin(t * 6.5 + 1) * (1 + pace * 2.4), blink = t % 3.7 < 0.14;
+    g.save(); g.translate(x, y); g.rotate(a); g.scale(s * turn, s * least(flip)); g.translate(0, 23); g.shadowColor = 'rgba(255,200,140,.95)'; g.shadowBlur = 24 * s * k;
+    // The front reaches out, then the tail catches up.
+    const f = push * 5 + 1, b = push * -4; g.fillStyle = '#ffe3cf'; g.beginPath(); g.moveTo(-34 - b, 0); g.quadraticCurveTo(-14, -11, 6, -9); g.quadraticCurveTo(15 + f, -12, 16 + f, -22); g.quadraticCurveTo(26 + f, -33, 34 + f, -21); g.quadraticCurveTo(36 + f, 0, 22 + f, 1); g.quadraticCurveTo(-4, -4 * pace * Math.max(0, -step), -34 - b, 0); g.closePath(); g.fill(); g.shadowBlur = 0;
+    g.strokeStyle = '#ffe3cf'; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); g.moveTo(21 + f, -25); g.lineTo(18 + f + sway, -38); g.moveTo(28 + f, -25); g.lineTo(32 + f + sway, -36); g.stroke();
+    for (const [ex, ey] of [[18 + f + sway, -39], [32 + f + sway, -37]]) { g.fillStyle = blink ? '#ffc9b8' : '#2a0f3a'; ell(g, ex, ey, 3.4); if (!blink) { g.fillStyle = '#fff'; ell(g, ex - 1, ey - 1.2, 1.1); } } g.fillStyle = 'rgba(255,100,130,.6)'; ell(g, 27 + f, -13, 3.6, 2.4);
+    g.save(); g.translate(-7 - push * 2.5, -22 - Math.abs(push) * 2.5); g.rotate(push * 0.12); g.fillStyle = ball(g, 0, 0, 19, [[0, '#fff3cf'], [0.5, '#ffc46b'], [1, '#ee7d5a']], -5, -6); ell(g, 0, 0, 18); g.strokeStyle = 'rgba(168,60,80,.75)'; g.lineWidth = 2.2; g.beginPath(); for (let q = 0.3; q < 13; q += 0.25) g.lineTo(Math.cos(q) * q * 1.2, Math.sin(q) * q * 1.2); g.stroke(); g.restore();
+    if (star > 0) { glow(g, 46 + f, -20, 22, '#ffe9a8', 0.8 * star); sparkle(g, 46 + f, -20 + push * 2, 17 * star, '#fff3c4', star); } g.restore();
   },
   // A sleepy crescent moon, always upright.
   moon(g, u, t, k) {
