@@ -6,7 +6,7 @@ const { spell, week, dayKey } = require(path.join(dir, 'words.js'));
 const ctx = () => new Proxy({}, { get: (o, k) => k in o ? o[k] : k === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : /Gradient$/.test(String(k)) ? () => ({ addColorStop() {} }) : () => {} });
 function make(options) {
   const box = vm.createContext({ document: { createElement: () => ({ getContext: ctx }) }, Uint8ClampedArray, Float32Array });
-  vm.runInContext(['paint', 'shell', 'riders', 'pieces', 'words', 'garden'].map((f) => fs.readFileSync(path.join(dir, f + '.js'), 'utf8')).join('\n') + '\nthis.make = createGarden;', box);
+  vm.runInContext(['paint', 'shell', 'riders', 'effects', 'pieces', 'words', 'garden'].map((f) => fs.readFileSync(path.join(dir, f + '.js'), 'utf8')).join('\n') + '\nthis.make = createGarden;', box);
   return box.make(options);
 }
 const run = (g, seconds) => { for (let i = 0; i < seconds; i++) g.tick(1); };
@@ -44,4 +44,14 @@ test('sounds answer what the user does, and nothing repeats while they work', ()
   g.nap(); g.nap(); g.toggleBook(); g.toggleBook(); assert.deepEqual(heard.splice(0), ['nap', 'wake', 'open', 'close']);
   run(g, 1200); assert.deepEqual(heard, []); for (let i = 0; i < 20000 && g.state.eat < 1; i++) g.tick(g.state.eat ? 0.05 : 1);
   assert.equal(heard[0], 'arrive'); assert.equal(heard.filter((n) => n === 'bite').length, heard.length - 1); assert.ok(heard.length > 8);
+});
+test('the small animations start and finish by themselves', () => {
+  const steps = (g, s) => { for (let i = 0; i < s * 20; i++) { g.tick(0.05); g.draw(ctx()); } }, g = make({ minutes: 120 });
+  dragTo(g, 0.5); assert.ok(g.state.spin > 3); steps(g, 0.5); assert.ok(g.state.dizzy > 0.5); steps(g, 8); assert.ok(g.state.dizzy < 0.05 && Math.abs(g.state.twist) < 0.001);
+  let rippled = false; for (let i = 0; i < 300; i++) { g.tick(0.05); rippled = rippled || g.state.pulse > 0; } assert.ok(rippled);
+  g.state.u = 0.99999; g.tick(1); assert.ok(g.state.petals.length > 0); let danced = false; for (let i = 0; i < 480; i++) { /* the slowest petal needs 21 seconds */ g.tick(0.05); danced = danced || g.state.joy > 0; } assert.ok(danced); assert.equal(g.state.petals.length, 0); assert.equal(g.state.joy, 0); assert.equal(g.state.bits.length, 0);
+});
+test('reduced motion turns the extra animation off', () => {
+  const g = make({ minutes: 120, still: true }); dragTo(g, 0.9); g.move(876, 352); run(g, 30); g.state.u = 0.99999; for (let i = 0; i < 300; i++) g.tick(0.05);
+  for (const k of ['twist', 'dizzy', 'pulse', 'want', 'joy']) assert.equal(g.state[k], 0, k); assert.equal(g.state.petals.length, 0);
 });
