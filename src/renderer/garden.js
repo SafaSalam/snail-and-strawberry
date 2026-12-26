@@ -1,10 +1,11 @@
 // The scene: a small traveller lights up a glass snail shell. How far it has to go is how long you work.
-function createGarden({ minutes = 120, speed = 1, start = 1, log = [], onSession = () => {}, onArrive = () => {}, still = false, rider = 'baby', font = 'sans-serif' } = {}) {
+function createGarden({ minutes = 120, speed = 1, start = 1, log = [], onSession = () => {}, onArrive = () => {}, onSound = () => {}, still = false, rider = 'baby', font = 'sans-serif' } = {}) {
   const S = { u: start, asleep: false, held: false, eat: 0, fresh: 1, t: 3, tuck: 0, worked: 0, going: start < 1, bits: [], tag: 0, week: false, open: 0, bloom: 0, late: start < 1 ? start : 0, look: [900, 330], gaze: [900, 330], poke: 0, over: false, trip: 0, roam: 0, flip: Math.cos(heading(start)) < 0 ? -1 : 1, side: 1, log };
   const early = paintGarden(false), late = paintGarden(true), leaf = paintLeaf(), berry = paintBerry(), crown = paintCrown(), shell = createShell(900), bite = document.createElement('canvas'); bite.width = berry.c.width; bite.height = berry.c.height;
   const flush = () => { if (S.worked >= 1) onSession(Math.round(S.worked)); S.worked = 0; };
   const left = () => (1 - S.u) * minutes, pose = () => onShell(S.u);
-  const setTo = (u) => { S.u = clamp(u, 0, 0.985); if (S.eat) { S.eat = 0; S.fresh = 0; } S.going = true; S.asleep = false; S.tag = 1.8; };
+  const notch = () => Math.round((1 - S.u) * 24); // five minutes each
+  const setTo = (u) => { const was = notch(); S.u = clamp(u, 0, 0.985); if (notch() !== was) onSound('wind', notch()); if (S.eat) { S.eat = 0; S.fresh = 0; } S.going = true; S.asleep = false; S.tag = 1.8; };
   const burst = (n) => { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, r = 40 + Math.random() * 170; S.bits.push({ x: SHELL.x + Math.cos(a) * r, y: SHELL.y + Math.sin(a) * r, vx: Math.cos(a) * 26, vy: Math.sin(a) * 18 - 26, a: 1 + Math.random(), s: 4 + Math.random() * 9 }); } };
   const angle = (x, y) => Math.atan2(y - SHELL.y, x - SHELL.x), inShell = (x, y) => Math.hypot(x - SHELL.x, y - SHELL.y) < SHELL.r;
   // The very start of the path is hidden behind the big snail, so the baby waits just past it.
@@ -19,18 +20,18 @@ function createGarden({ minutes = 120, speed = 1, start = 1, log = [], onSession
     state: S, where: onShell, pose, left, flush, errand,
     // What is under the pointer: also used to pick the cursor.
     hit(x, y) { if (S.week) return 'page'; if (inShell(x, y)) return 'shell'; const b = berryAt(); if (Math.hypot(x - b[0], y - b[1]) < 84) return 'berry'; if (x > 190 && x < 800 && y > 300 && y < 545) return 'snail'; return ''; },
-    down(x, y) { const h = this.hit(x, y); if (h === 'page') S.week = false; if (h === 'berry') S.week = true; if (h === 'snail') this.nap(); if (h === 'shell') { S.held = true; S.moved = false; S.sx = x; S.sy = y; S.a = angle(x, y); } return h; },
+    down(x, y) { const h = this.hit(x, y); if (h === 'page' || h === 'berry') this.toggleBook(); if (h === 'snail') this.nap(); if (h === 'shell') { S.held = true; S.moved = false; S.sx = x; S.sy = y; S.a = angle(x, y); } return h; },
     // Winding the shell clockwise carries the light back out, one turn for every third of the time.
     move(x, y) { S.look = [x, y]; S.over = this.hit(x, y) === 'berry'; if (!S.held) return; if (Math.hypot(x - S.sx, y - S.sy) > 8) S.moved = true; if (!S.moved || Math.hypot(x - SHELL.x, y - SHELL.y) < 12) return; const a = angle(x, y), d = Math.atan2(Math.sin(a - S.a), Math.cos(a - S.a)); S.a = a; if (S.going || d > 0) setTo(S.u - d / (SHELL.turns * TAU)); },
     up() { if (S.held && !S.moved) this.nap(); S.held = false; },
-    nap() { S.poke = 1; if (S.going) S.asleep = !S.asleep; },
+    nap() { S.poke = 1; if (S.going) S.asleep = !S.asleep; onSound(!S.going ? 'poke' : S.asleep ? 'nap' : 'wake'); },
     nudge(d) { setTo(S.u - d / 24); },
-    toggleBook() { S.week = !S.week; },
+    toggleBook() { S.week = !S.week; onSound(S.week ? 'open' : 'close'); },
     label() { return S.week ? 'This week. Today: ' + spell(week(S.log, new Date())[6].total) : S.eat ? 'The light reached the heart of the shell.' : S.going ? (S.asleep ? 'The snail is napping. ' : '') + spell(left()) + ' to go' : 'The shell is ready to be wound.'; },
     tick(real) {
       const dt = Math.min(real, 0.05); if (!still) S.t += dt * (1 - S.tuck * 0.6);
-      if (S.going && !S.asleep && !S.held) { const du = Math.min(1 - S.u, real * speed / 60 / minutes); S.u += du; S.worked += du * minutes; if (S.u >= 1 - 1e-9) { S.u = 1; S.going = false; S.eat = 0.001; flush(); burst(46); onArrive(); } }
-      if (S.eat > 0 && S.eat < 1) S.eat = Math.min(1, S.eat + dt / 7);
+      if (S.going && !S.asleep && !S.held) { const du = Math.min(1 - S.u, real * speed / 60 / minutes); S.u += du; S.worked += du * minutes; if (S.u >= 1 - 1e-9) { S.u = 1; S.going = false; S.eat = 0.001; flush(); burst(46); onSound('arrive'); onArrive(); } }
+      if (S.eat > 0 && S.eat < 1) { const was = Math.ceil(S.eat * 13); S.eat = Math.min(1, S.eat + dt / 7); if (Math.ceil(S.eat * 13) > was) onSound('bite'); }
       const ease = (k, to, v) => { S[k] += (to - S[k]) * Math.min(1, dt * v); };
       if (S.going && !S.asleep && !S.held && !still) S.trip += dt; ease('roam', S.going && !S.held && !still ? 1 : 0, 5); if (S.held) S.trip = 0; const e = errand(), c = Math.cos(heading(e.front - e.back)); if (Math.abs(c) > 0.12) S.side = Math.sign(c); ease('flip', S.side, 12); ease('bloom', S.eat > 0 ? 1 : 0, 2); ease('tuck', S.asleep ? 1 : 0, 4); ease('open', S.week ? 1 : 0, 9); ease('late', S.going || S.eat ? S.u : 0, 2); S.fresh = Math.min(1, S.fresh + dt * 1.4); S.poke = Math.max(0, S.poke - dt * 2.2); if (!S.held) S.tag = Math.max(0, S.tag - dt);
       const to = S.eat > 0 && S.eat < 1 ? berryAt() : S.look; for (const i of [0, 1]) S.gaze[i] += (to[i] - S.gaze[i]) * Math.min(1, dt * 5);
