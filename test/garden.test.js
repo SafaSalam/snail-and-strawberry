@@ -38,3 +38,10 @@ test('the baby snail is always in view and never squashed flat for long', () => 
   }
 });
 test('short times are told apart', () => { const said = [[0, 'nothing yet'], [0.5, 'less than a minute'], [2, 'a minute or two'], [5, 'about five minutes'], [10, 'about ten minutes'], [15, 'a quarter of an hour'], [20, 'about half an hour']]; for (const [m, words] of said) assert.equal(spell(m), words); });
+test('sounds answer what the user does, and nothing repeats while they work', () => {
+  const heard = []; const g = make({ minutes: 120, onSound: (n) => heard.push(n) });
+  g.nap(); assert.deepEqual(heard.splice(0), ['poke']); dragTo(g, 0.75); assert.ok(heard.length >= 3 && heard.every((n) => n === 'wind')); heard.length = 0;
+  g.nap(); g.nap(); g.toggleBook(); g.toggleBook(); assert.deepEqual(heard.splice(0), ['nap', 'wake', 'open', 'close']);
+  run(g, 1200); assert.deepEqual(heard, []); for (let i = 0; i < 20000 && g.state.eat < 1; i++) g.tick(g.state.eat ? 0.05 : 1);
+  assert.equal(heard[0], 'arrive'); assert.equal(heard.filter((n) => n === 'bite').length, heard.length - 1); assert.ok(heard.length > 8);
+});
