@@ -37,3 +37,4 @@ test('the baby snail is always in view and never squashed flat for long', () => 
     assert.ok(thin * 0.05 < 1, 'thin for ' + thin * 0.05 + ' seconds at ' + u);
   }
 });
+test('short times are told apart', () => { const said = [[0, 'nothing yet'], [0.5, 'less than a minute'], [2, 'a minute or two'], [5, 'about five minutes'], [10, 'about ten minutes'], [15, 'a quarter of an hour'], [20, 'about half an hour']]; for (const [m, words] of said) assert.equal(spell(m), words); });
