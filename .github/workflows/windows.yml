@@ -3,6 +3,7 @@ on:
   pull_request:
   push:
     branches: [main]
+    tags: ['v*']
 permissions:
   contents: read
 jobs:
@@ -33,3 +34,19 @@ jobs:
           name: Snail-and-Strawberry-Setup
           path: dist/Snail-and-Strawberry-Setup.exe
           if-no-files-found: error
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check that the tag matches the app version
+        run: test "$GITHUB_REF_NAME" = "v$(jq -r .version package.json)"
+      - uses: actions/download-artifact@v4
+        with:
+          name: Snail-and-Strawberry-Setup
+      - run: gh release create "$GITHUB_REF_NAME" Snail-and-Strawberry-Setup.exe --verify-tag --title "Snail and Strawberry $GITHUB_REF_NAME" --notes-file .github/release-notes.md
+        env:
+          GH_TOKEN: ${{ github.token }}
