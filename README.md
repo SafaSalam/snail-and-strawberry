@@ -5,6 +5,7 @@ A focus app with no clock. Wind the snail's glass shell, then work while a baby 
 - Drag clockwise around the shell to add time, up to two hours.
 - Click the snail to pause, and again to carry on.
 - Click the strawberry to see your week.
+- Move the mouse and click the speaker, or press M, to turn the sounds off or on.
 
 ## Download
 
