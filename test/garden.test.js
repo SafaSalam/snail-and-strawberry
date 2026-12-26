@@ -1,0 +1,25 @@
+const test = require('node:test'), assert = require('node:assert'), fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
+const dir = path.join(__dirname, '../src/renderer');
+const { spell, week, dayKey } = require(path.join(dir, 'words.js'));
+
+// Painting is not under test here, so the drawing context accepts anything.
+const ctx = () => new Proxy({}, { get: (o, k) => k in o ? o[k] : k === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : /Gradient$/.test(String(k)) ? () => ({ addColorStop() {} }) : () => {} });
+function make(options) {
+  const box = vm.createContext({ document: { createElement: () => ({ getContext: ctx }) }, Uint8ClampedArray, Float32Array });
+  vm.runInContext(['paint', 'shell', 'riders', 'pieces', 'words', 'garden'].map((f) => fs.readFileSync(path.join(dir, f + '.js'), 'utf8')).join('\n') + '\nthis.make = createGarden;', box);
+  return box.make(options);
+}
+const run = (g, seconds) => { for (let i = 0; i < seconds; i++) g.tick(1); };
+const dragTo = (g, u) => { const a = g.pose(); g.down(a[0], a[1]); for (let i = 1; i <= 20; i++) { const p = g.where(g.state.u + (u - g.state.u) * i / 20); g.move(p[0], p[1]); } g.up(); };
+
+test('time is told in words, never digits', () => { for (let m = 0; m < 900; m++) assert.doesNotMatch(spell(m), /\d/); assert.equal(spell(30), 'about half an hour'); assert.equal(spell(90), 'an hour and a half'); assert.equal(spell(150), 'two and a half hours'); });
+test('nothing is counted until the snail is moved', () => { const g = make({ minutes: 120 }); run(g, 300); assert.equal(g.state.worked, 0); });
+test('the snail arrives after the time it was given', () => {
+  const got = []; let arrived = 0; const g = make({ minutes: 120, onSession: (m) => got.push(m), onArrive: () => arrived++ });
+  dragTo(g, 0.75); const left = g.left(); assert.ok(Math.abs(left - 30) < 4, 'about half an hour: ' + left);
+  run(g, Math.floor(left * 60) - 5); assert.equal(arrived, 0); run(g, 10); assert.equal(arrived, 1); assert.deepEqual(got, [Math.round(left)]);
+});
+test('a nap stops the walk and the counting', () => { const g = make({ minutes: 120 }); dragTo(g, 0.5); g.nap(); const u = g.state.u, w = g.state.worked; run(g, 600); assert.equal(g.state.u, u); assert.equal(g.state.worked, w); g.nap(); run(g, 60); assert.ok(g.state.u > u); });
+test('the strawberry grows back for the next session', () => { const g = make({ minutes: 120 }); dragTo(g, 0.95); run(g, 3600); assert.equal(g.state.eat, 1); dragTo(g, 0.8); assert.equal(g.state.eat, 0); assert.ok(g.state.going); });
+test('quitting part way keeps the work done so far', () => { const got = []; const g = make({ minutes: 120, onSession: (m) => got.push(m) }); dragTo(g, 0.4); run(g, 600); g.flush(); assert.deepEqual(got, [10]); g.flush(); assert.equal(got.length, 1); });
+test('the journal shows the last seven days', () => { const now = new Date(2026, 2, 3), w = week([{ day: dayKey(now), minutes: 25 }, { day: '2026-02-25', minutes: 40 }, { day: '2026-02-24', minutes: 9 }], now); assert.equal(w.length, 7); assert.equal(w[6].total, 25); assert.equal(w[0].total, 40); });
