@@ -1,19 +1,20 @@
 const canvas = document.getElementById('garden'), hint = document.getElementById('hint'), g = canvas.getContext('2d');
 const load = () => { try { return JSON.parse(localStorage.getItem('sessions')) || []; } catch { return []; } };
 
-function chime() {
-  const a = new AudioContext();
-  [523, 659, 784, 1047].forEach((f, i) => { const o = a.createOscillator(), v = a.createGain(), at = a.currentTime + i * 0.17; o.frequency.value = f; o.type = 'triangle'; v.gain.setValueAtTime(0, at); v.gain.linearRampToValueAtTime(0.1, at + 0.02); v.gain.exponentialRampToValueAtTime(0.0001, at + 1.6); o.connect(v).connect(a.destination); o.start(at); o.stop(at + 1.7); });
-}
-
 document.fonts.load('25px "Delius Swash Caps"').finally(() => {
-  const log = load();
+  const log = load(), sounds = createSounds(), mute = document.getElementById('mute');
+  const setMuted = (on) => { sounds.muted = on; localStorage.setItem('muted', on ? '1' : ''); mute.setAttribute('aria-pressed', on); mute.title = on ? 'Turn sounds on' : 'Turn sounds off'; };
+  setMuted(localStorage.getItem('muted') === '1');
+  mute.addEventListener('click', (e) => { setMuted(!sounds.muted); sounds.play('wake'); if (e.detail) canvas.focus({ focusVisible: false }); }); // after a mouse click, space naps again
+  window.addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'm' && !e.repeat) mute.click(); });
+  let hide; window.addEventListener('pointermove', () => { mute.classList.add('near'); clearTimeout(hide); hide = setTimeout(() => mute.classList.remove('near'), 2500); });
   const garden = createGarden({
     minutes: 120, log, font: '"Delius Swash Caps"', still: matchMedia('(prefers-reduced-motion: reduce)').matches,
     onSession: (minutes) => { log.push({ day: dayKey(new Date()), minutes }); localStorage.setItem('sessions', JSON.stringify(log)); },
-    onArrive: () => { chime(); new Notification('The shell is full of light', { body: 'Time for a break.', silent: true }); },
+    onSound: (name, value) => sounds.play(name, value),
+    onArrive: () => { new Notification('The shell is full of light', { body: 'Time for a break.', silent: true }); },
   });
-  window.garden = garden;
+  window.garden = garden; window.sounds = sounds;
   const at = (e) => { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 1000, (e.clientY - r.top) / r.height * 660]; };
   canvas.addEventListener('pointerdown', (e) => { if (garden.down(...at(e)) === 'shell') canvas.setPointerCapture(e.pointerId); });
   canvas.addEventListener('pointermove', (e) => { garden.move(...at(e)); canvas.style.cursor = garden.state.held ? 'grabbing' : { shell: 'grab', snail: 'pointer', page: 'pointer', berry: 'pointer' }[garden.hit(...at(e))] || 'default'; });
