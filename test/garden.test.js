@@ -23,3 +23,17 @@ test('a nap stops the walk and the counting', () => { const g = make({ minutes: 
 test('the strawberry grows back for the next session', () => { const g = make({ minutes: 120 }); dragTo(g, 0.95); run(g, 3600); assert.equal(g.state.eat, 1); dragTo(g, 0.8); assert.equal(g.state.eat, 0); assert.ok(g.state.going); });
 test('quitting part way keeps the work done so far', () => { const got = []; const g = make({ minutes: 120, onSession: (m) => got.push(m) }); dragTo(g, 0.4); run(g, 600); g.flush(); assert.deepEqual(got, [10]); g.flush(); assert.equal(got.length, 1); });
 test('the journal shows the last seven days', () => { const now = new Date(2026, 2, 3), w = week([{ day: dayKey(now), minutes: 25 }, { day: '2026-02-25', minutes: 40 }, { day: '2026-02-24', minutes: 9 }], now); assert.equal(w.length, 7); assert.equal(w[6].total, 25); assert.equal(w[0].total, 40); });
+test('the baby snail is visibly busy, but never ahead of the light', () => {
+  const g = make({ minutes: 120 }); dragTo(g, 0.4); let last, walked = 0;
+  for (let i = 0; i < 600; i++) { g.tick(0.05); const e = g.errand(), p = g.where(e.front - e.back); assert.ok(e.back >= 0 && e.front === g.state.u); if (last) walked += Math.hypot(p[0] - last[0], p[1] - last[1]); last = p; }
+  assert.ok(walked > 150, 'pixels in half a minute: ' + walked);
+  g.nap(); run(g, 5); const a = g.errand().back; run(g, 20); assert.equal(g.errand().back, a);
+});
+test('the baby snail stays put when motion is turned down', () => { const g = make({ minutes: 120, still: true }); dragTo(g, 0.4); run(g, 30); assert.equal(g.errand().back, 0); });
+test('the baby snail is always in view and never squashed flat for long', () => {
+  for (let u = 0.01; u < 0.98; u += 0.01) {
+    const g = make({ minutes: 120, start: u }); let thin = 0;
+    for (let i = 0; i < 260; i++) { g.tick(0.05); const e = g.errand(); assert.ok(e.front - e.back >= 0.05 - 1e-9); if (Math.abs(e.flip) < 0.5) thin++; }
+    assert.ok(thin * 0.05 < 1, 'thin for ' + thin * 0.05 + ' seconds at ' + u);
+  }
+});

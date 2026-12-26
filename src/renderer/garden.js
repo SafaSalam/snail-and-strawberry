@@ -1,15 +1,22 @@
 // The scene: a small traveller lights up a glass snail shell. How far it has to go is how long you work.
 function createGarden({ minutes = 120, speed = 1, start = 1, log = [], onSession = () => {}, onArrive = () => {}, still = false, rider = 'baby', font = 'sans-serif' } = {}) {
-  const S = { u: start, asleep: false, held: false, eat: 0, fresh: 1, t: 3, tuck: 0, worked: 0, going: start < 1, bits: [], tag: 0, week: false, open: 0, bloom: 0, late: start < 1 ? start : 0, look: [900, 330], gaze: [900, 330], poke: 0, over: false, log };
+  const S = { u: start, asleep: false, held: false, eat: 0, fresh: 1, t: 3, tuck: 0, worked: 0, going: start < 1, bits: [], tag: 0, week: false, open: 0, bloom: 0, late: start < 1 ? start : 0, look: [900, 330], gaze: [900, 330], poke: 0, over: false, trip: 0, roam: 0, flip: Math.cos(heading(start)) < 0 ? -1 : 1, side: 1, log };
   const early = paintGarden(false), late = paintGarden(true), leaf = paintLeaf(), berry = paintBerry(), crown = paintCrown(), shell = createShell(900), bite = document.createElement('canvas'); bite.width = berry.c.width; bite.height = berry.c.height;
   const flush = () => { if (S.worked >= 1) onSession(Math.round(S.worked)); S.worked = 0; };
   const left = () => (1 - S.u) * minutes, pose = () => onShell(S.u);
   const setTo = (u) => { S.u = clamp(u, 0, 0.985); if (S.eat) { S.eat = 0; S.fresh = 0; } S.going = true; S.asleep = false; S.tag = 1.8; };
   const burst = (n) => { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, r = 40 + Math.random() * 170; S.bits.push({ x: SHELL.x + Math.cos(a) * r, y: SHELL.y + Math.sin(a) * r, vx: Math.cos(a) * 26, vy: Math.sin(a) * 18 - 26, a: 1 + Math.random(), s: 4 + Math.random() * 9 }); } };
   const angle = (x, y) => Math.atan2(y - SHELL.y, x - SHELL.x), inShell = (x, y) => Math.hypot(x - SHELL.x, y - SHELL.y) < SHELL.r;
+  // The very start of the path is hidden behind the big snail, so the baby waits just past it.
+  // One errand: turn round, walk back into the light, pick up a star, carry it to the front.
+  const errand = () => {
+    const p = (S.trip % 13) / 13, soft = (a, b) => { const q = clamp((p - a) / (b - a), 0, 1); return q * q * (3 - 2 * q); }, front = Math.max(S.u, 0.085), room = 82 * fit(front, 1) / (SHELL.r * coilAt(front) * (1 + SHELL.w) / 2 * SHELL.turns * TAU);
+    const out = soft(0.05, 0.44) - soft(0.52, 0.9), moving = (p > 0.05 && p < 0.44) || (p > 0.52 && p < 0.9);
+    return { front, flip: S.flip, back: Math.min(room, front - 0.05) * out * S.roam, face: 1 - 2 * (soft(0, 0.05) - soft(0.45, 0.51)) * S.roam, pace: moving ? S.roam : 0, star: soft(0.45, 0.5) * (p < 0.92 ? 1 : 0) * S.roam, pop: p > 0.92 ? (p - 0.92) / 0.08 * S.roam : 0 };
+  };
   const berryAt = () => [876 + (still ? 0 : Math.sin(S.t * 0.7) * 3), 352];
   return {
-    state: S, where: onShell, pose, left, flush,
+    state: S, where: onShell, pose, left, flush, errand,
     // What is under the pointer: also used to pick the cursor.
     hit(x, y) { if (S.week) return 'page'; if (inShell(x, y)) return 'shell'; const b = berryAt(); if (Math.hypot(x - b[0], y - b[1]) < 84) return 'berry'; if (x > 190 && x < 800 && y > 300 && y < 545) return 'snail'; return ''; },
     down(x, y) { const h = this.hit(x, y); if (h === 'page') S.week = false; if (h === 'berry') S.week = true; if (h === 'snail') this.nap(); if (h === 'shell') { S.held = true; S.moved = false; S.sx = x; S.sy = y; S.a = angle(x, y); } return h; },
@@ -25,7 +32,7 @@ function createGarden({ minutes = 120, speed = 1, start = 1, log = [], onSession
       if (S.going && !S.asleep && !S.held) { const du = Math.min(1 - S.u, real * speed / 60 / minutes); S.u += du; S.worked += du * minutes; if (S.u >= 1 - 1e-9) { S.u = 1; S.going = false; S.eat = 0.001; flush(); burst(46); onArrive(); } }
       if (S.eat > 0 && S.eat < 1) S.eat = Math.min(1, S.eat + dt / 7);
       const ease = (k, to, v) => { S[k] += (to - S[k]) * Math.min(1, dt * v); };
-      ease('bloom', S.eat > 0 ? 1 : 0, 2); ease('tuck', S.asleep ? 1 : 0, 4); ease('open', S.week ? 1 : 0, 9); ease('late', S.going || S.eat ? S.u : 0, 2); S.fresh = Math.min(1, S.fresh + dt * 1.4); S.poke = Math.max(0, S.poke - dt * 2.2); if (!S.held) S.tag = Math.max(0, S.tag - dt);
+      if (S.going && !S.asleep && !S.held && !still) S.trip += dt; ease('roam', S.going && !S.held && !still ? 1 : 0, 5); if (S.held) S.trip = 0; const e = errand(), c = Math.cos(heading(e.front - e.back)); if (Math.abs(c) > 0.12) S.side = Math.sign(c); ease('flip', S.side, 12); ease('bloom', S.eat > 0 ? 1 : 0, 2); ease('tuck', S.asleep ? 1 : 0, 4); ease('open', S.week ? 1 : 0, 9); ease('late', S.going || S.eat ? S.u : 0, 2); S.fresh = Math.min(1, S.fresh + dt * 1.4); S.poke = Math.max(0, S.poke - dt * 2.2); if (!S.held) S.tag = Math.max(0, S.tag - dt);
       const to = S.eat > 0 && S.eat < 1 ? berryAt() : S.look; for (const i of [0, 1]) S.gaze[i] += (to[i] - S.gaze[i]) * Math.min(1, dt * 5);
       for (const b of S.bits) { b.x += b.vx * dt; b.y += b.vy * dt; b.a -= dt * 0.45; } S.bits = S.bits.filter((b) => b.a > 0);
     },
@@ -35,7 +42,7 @@ function createGarden({ minutes = 120, speed = 1, start = 1, log = [], onSession
       const pow = (0.3 + 0.7 * S.u) * (1 - S.tuck * 0.55) + S.bloom * 0.3; g.save(); g.globalCompositeOperation = 'screen'; glow(g, SHELL.x, SHELL.y, 430, '#ff7fae', 0.42 * pow); g.restore();
       g.drawImage(leaf.c, 0, 0, 1000, 660);
       g.save(); g.globalCompositeOperation = 'screen'; g.translate(460, 552); g.scale(1, 0.2); glow(g, 0, 0, 430, '#ff8fb0', 0.75 * pow); g.restore();
-      const br = Math.sin(t * 1.5) * 1.6 + S.poke * Math.sin(S.poke * 14) * 5; g.save(); g.translate(0, br + S.tuck * 7); shell(g, t, S.u, S.bloom, S.tuck); if (S.bloom < 0.98) { g.globalAlpha = 1 - S.bloom; RIDERS[rider](g, S.u, t * (S.held ? 1.6 : 1), 1 - S.tuck * 0.7); } g.restore(); this.body(g, br, pow); this.berry(g);
+      const br = Math.sin(t * 1.5) * 1.6 + S.poke * Math.sin(S.poke * 14) * 5; g.save(); g.translate(0, br + S.tuck * 7); shell(g, t, S.u, S.bloom, S.tuck); if (S.bloom < 0.98) { g.globalAlpha = 1 - S.bloom; RIDERS[rider](g, S.u, t * (S.held ? 1.6 : 1), 1 - S.tuck * 0.7, errand()); } g.restore(); this.body(g, br, pow); this.berry(g);
       for (const b of S.bits) sparkle(g, b.x, b.y, b.s * (0.7 + 0.3 * Math.sin(b.a * 9)), '#ffe9c0', clamp(b.a, 0, 1));
       if (S.tag > 0 && S.going) this.words(g, spell(left()), SHELL.x, 44, clamp(S.tag * 2.5, 0, 1)); if (S.over && !S.week) this.words(g, 'your week', 876, 478, 1);
       if (S.open > 0.01) this.journal(g);
