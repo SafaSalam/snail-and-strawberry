@@ -6,7 +6,7 @@
 <title>Popcorn</title>
 <style>
 @font-face { font-family: 'Delius Swash Caps'; src: url('../../node_modules/@fontsource/delius-swash-caps/files/delius-swash-caps-latin-400-normal.woff2') format('woff2'); }
-html, body { margin: 0; height: 100%; background: #0f3547; overflow: hidden; }
+html, body { margin: 0; height: 100%; background: #97b698; overflow: hidden; }
 main { position: absolute; inset: 0; margin: auto; aspect-ratio: 1000 / 660; max-width: 100vw; max-height: 100vh; width: calc(100vh * 1000 / 660); container-type: inline-size; }
 canvas { width: 100%; height: 100%; display: block; touch-action: none; outline-offset: -6px; }
 canvas:focus-visible { outline: 3px solid #ffe3b0; }
@@ -25,6 +25,7 @@ canvas:focus-visible { outline: 3px solid #ffe3b0; }
 <button id="mute" type="button" aria-label="Mute sounds" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path class="on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
 <script src="paint.js"></script>
 <script src="parts.js"></script>
+<script src="room.js"></script>
 <script src="kernels.js"></script>
 <script src="words.js"></script>
 <script src="sounds.js"></script>
