@@ -7,7 +7,7 @@ app.setAppUserModelId('app.snail-and-strawberry');
 if (!app.requestSingleInstanceLock()) app.quit();
 
 function open() {
-  const win = new BrowserWindow({ width: 1000, height: 660, useContentSize: true, minWidth: 500, minHeight: 330, autoHideMenuBar: true, backgroundColor: '#0f3547', title: 'Popcorn', webPreferences: { sandbox: true, contextIsolation: true, backgroundThrottling: false } });
+  const win = new BrowserWindow({ width: 1000, height: 660, useContentSize: true, minWidth: 500, minHeight: 330, autoHideMenuBar: true, backgroundColor: '#97b698', title: 'Popcorn', webPreferences: { sandbox: true, contextIsolation: true, backgroundThrottling: false } });
   win.setAspectRatio(1000 / 660);
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (e) => e.preventDefault());

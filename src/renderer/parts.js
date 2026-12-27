@@ -19,12 +19,9 @@ const paintKernel = (hot) => sprite(20, 20, (g) => {
   g.fillStyle = 'rgba(255,248,214,.85)'; ell(g, 0, -4.6, 1.5, 1.2); g.fillStyle = 'rgba(255,255,255,.75)'; ell(g, -2, -0.6, 0.9, 2.1, 0.35);
 });
 
-// The room, the counter and the inside of the glass box.
+// Shadows on the counter and the inside of the glass box.
 const paintBack = () => sprite(1000, 660, (g) => {
-  g.fillStyle = ball(g, 430, 340, 760, [[0, '#2f7f82'], [0.35, '#1c5a66'], [0.75, '#0f3547'], [1, '#081f30']]); g.fillRect(0, 0, 1000, 660);
-  g.strokeStyle = 'rgba(160,235,220,.05)'; g.lineWidth = 2; for (let y = 0; y < 9; y++) for (let x = 0; x < 13; x++) { const X = x * 84 + (y % 2) * 42 - 10, Y = y * 72 + 30; for (const r of [30, 20, 10]) { g.beginPath(); g.arc(X, Y, r, Math.PI, TAU); g.stroke(); } }
-  g.fillStyle = down(g, 588, 660, [[0, '#7c3f3a'], [0.05, '#5a2a30'], [0.3, '#3d1a28'], [1, '#210d1c']]); g.fillRect(0, 588, 1000, 72); g.fillStyle = 'rgba(255,205,160,.5)'; g.fillRect(0, 588, 1000, 1.6);
-  g.fillStyle = 'rgba(10,4,16,.42)'; for (const [x, w] of [[430, 260], [112, 74], [838, 88]]) { g.filter = 'blur(7px)'; ell(g, x, 602, w, 11); } g.filter = 'none';
+  g.fillStyle = 'rgba(20,4,16,.42)'; for (const [x, w] of [[430, 256], [92, 74], [768, 86]]) { g.filter = 'blur(7px)'; ell(g, x, 602, w, 11); } g.filter = 'none';
   g.fillStyle = down(g, M.roof, M.floor, [[0, '#7a3a22'], [0.4, '#a8552a'], [1, '#5f2a22']]); g.fillRect(M.left, M.roof, M.right - M.left, M.floor - M.roof);
   g.fillStyle = across(g, M.left, M.right, [[0, 'rgba(40,10,14,.6)'], [0.14, 'rgba(40,10,14,0)'], [0.86, 'rgba(40,10,14,0)'], [1, 'rgba(40,10,14,.6)']]); g.fillRect(M.left, M.roof, M.right - M.left, M.floor - M.roof);
 });
