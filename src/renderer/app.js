@@ -3,7 +3,7 @@ const load = (key, empty) => { try { return JSON.parse(localStorage.getItem(key)
 
 document.fonts.load('25px "Delius Swash Caps"').finally(() => {
   const log = load('sessions', []), kept = load('kettle', {}), sounds = createSounds(), mute = document.getElementById('mute');
-  const setMuted = (on) => { sounds.muted = on; localStorage.setItem('muted', on ? '1' : ''); mute.setAttribute('aria-pressed', on); mute.title = on ? 'Turn sounds on' : 'Turn sounds off'; };
+  const setMuted = (on) => { sounds.muted = on; if (on) sounds.play('hush'); localStorage.setItem('muted', on ? '1' : ''); mute.setAttribute('aria-pressed', on); mute.title = on ? 'Turn sounds on' : 'Turn sounds off'; };
   setMuted(localStorage.getItem('muted') === '1');
   mute.addEventListener('click', (e) => { setMuted(!sounds.muted); sounds.play('on'); if (e.detail) canvas.focus({ focusVisible: false }); }); // after a mouse click, space works the machine again
   window.addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'm' && !e.repeat) mute.click(); });
