@@ -92,7 +92,7 @@ function createMachine({ speed = 1, kernels = 0, part = 0, log = [], onPop = () 
       const cone = () => { g.beginPath(); g.moveTo(364, 92); g.lineTo(412, 146); g.lineTo(448, 146); g.lineTo(496, 92); }; cone(); g.fillStyle = 'rgba(200,245,240,.14)'; g.fill(); g.strokeStyle = 'rgba(225,250,245,.35)'; g.lineWidth = 2; g.beginPath(); g.ellipse(430, 92, 66, 9, 0, Math.PI, TAU); g.stroke(); corns(corn.all.filter((k) => k.y <= 146)); cone(); g.strokeStyle = 'rgba(230,252,248,.75)'; g.lineWidth = 3; g.stroke(); g.strokeStyle = across(g, 364, 496, BRASS); g.lineWidth = 5; g.beginPath(); g.ellipse(430, 92, 66, 9, 0, 0, Math.PI); g.stroke(); g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 4; g.beginPath(); g.moveTo(386, 106); g.lineTo(408, 131); g.stroke();
       for (const h of S.outs) { const q = h.t / 0.4, w = (h.t - 0.4) / 0.6, x = q < 1 ? h.x + (M.x - h.x) * Math.min(1, q * 2.5) : M.x + 312 * w, y = q < 1 ? h.y + (62 - h.y) * (1 - (1 - q) ** 2) : 62 - 150 * w + 520 * w * w; if (y < 142 || y > 212 || x > 650) stamp(g, kernel, x, y, 1, h.t * 14); }
       stamp(g, bag, 92, 502 - (S.over === 'bag' && !still ? Math.abs(Math.sin(t * 6)) * 5 : 0)); const inJar = S.scoop.mode === 'rest' && S.scoop.y > 350; if (inJar) this.scoop(g); stamp(g, jar, 768, 490); if (!inJar) this.scoop(g); this.count(g);
-      if (S.over === 'bag' && !S.press) this.words(g, 'your week', 92, 398, 26); if (!S.used && !left()) { this.words(g, 'Hold the jar', 768, 326 + (still ? 0 : Math.sin(t * 3) * 3), 28); }
+      if (S.over === 'bag' && !S.press) this.words(g, 'your week', 92, 398, 26); if (!S.used && !left()) { this.words(g, 'Hold the jar', 768, 302 + (still ? 0 : Math.sin(t * 3) * 3), 28); }
       g.restore(); if (S.open > 0.01) this.journal(g);
     },
     scoop(g) {
