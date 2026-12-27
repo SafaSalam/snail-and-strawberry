@@ -23,7 +23,7 @@ document.fonts.load('25px "Delius Swash Caps"').finally(() => {
   canvas.addEventListener('pointermove', (e) => { machine.move(...at(e)); point(e); });
   canvas.addEventListener('pointerleave', () => machine.move(-1, -1));
   for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, () => machine.up());
-  canvas.addEventListener('keydown', (e) => { const act = { ArrowUp: () => machine.add(1), ArrowRight: () => machine.add(1), ArrowDown: () => machine.add(-1), ArrowLeft: () => machine.add(-1), ' ': () => machine.toggle(), Enter: () => machine.pour(), w: () => machine.toggleBook(), W: () => machine.toggleBook() }[e.key]; if (act) { e.preventDefault(); act(); } });
+  canvas.addEventListener('keydown', (e) => { const act = { ArrowUp: () => machine.add(1), ArrowRight: () => machine.add(1), ArrowDown: () => machine.add(-1), ArrowLeft: () => machine.add(-1), ' ': () => machine.toggle(), Enter: () => machine.pour(), Backspace: () => machine.take(), '-': () => machine.take(), w: () => machine.toggleBook(), W: () => machine.toggleBook() }[e.key]; if (act) { e.preventDefault(); act(); } });
   window.addEventListener('beforeunload', keep);
 
   // The minutes keep going in the background; a gap this long means the computer slept.
