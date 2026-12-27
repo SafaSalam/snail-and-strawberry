@@ -1,11 +1,13 @@
 const { app, BrowserWindow } = require('electron');
 const path = require('node:path');
 
+// This app used to be Snail and Strawberry. Its id and data folder keep that name so an update finds the hours already saved.
+app.setPath('userData', path.join(app.getPath('appData'), 'Snail and Strawberry'));
 app.setAppUserModelId('app.snail-and-strawberry');
 if (!app.requestSingleInstanceLock()) app.quit();
 
 function open() {
-  const win = new BrowserWindow({ width: 1000, height: 660, useContentSize: true, minWidth: 500, minHeight: 330, autoHideMenuBar: true, backgroundColor: '#120b2c', title: 'Snail and Strawberry', webPreferences: { sandbox: true, contextIsolation: true, backgroundThrottling: false } });
+  const win = new BrowserWindow({ width: 1000, height: 660, useContentSize: true, minWidth: 500, minHeight: 330, autoHideMenuBar: true, backgroundColor: '#0f3547', title: 'Popcorn', webPreferences: { sandbox: true, contextIsolation: true, backgroundThrottling: false } });
   win.setAspectRatio(1000 / 660);
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (e) => e.preventDefault());
