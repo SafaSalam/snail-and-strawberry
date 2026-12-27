@@ -4,11 +4,13 @@ A focus app that is a popcorn machine. One kernel is one minute. Scoop as many a
 
 - Hold the jar to fill the scoop. Use − and + to change the number.
 - Tap the scoop, or drag it over the machine, to pour. The machine holds 120 kernels, and you can add more while it runs.
+- Added too many? Hold the − on the machine and they hop back into the jar.
+- When the last kernel pops, the machine plays a tune. Any click or key stops it.
 - Click the machine to pause, and again to carry on. Kernels left inside are still there when you open the app again.
 - The heap in the machine is today's work. Click the striped bag to see your week.
 - Move the mouse and click the speaker, or press M, to turn the sounds off or on.
 
-With the keyboard: up and down arrows change the scoop, Enter pours, space pauses and W shows your week.
+With the keyboard: up and down arrows change the scoop, Enter pours, Backspace takes a kernel out of the machine, space pauses and W shows your week.
 
 ## Download
 

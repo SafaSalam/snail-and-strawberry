@@ -3,7 +3,7 @@ const load = (key, empty) => { try { return JSON.parse(localStorage.getItem(key)
 
 document.fonts.load('25px "Delius Swash Caps"').finally(() => {
   const log = load('sessions', []), kept = load('kettle', {}), sounds = createSounds(), mute = document.getElementById('mute');
-  const setMuted = (on) => { sounds.muted = on; localStorage.setItem('muted', on ? '1' : ''); mute.setAttribute('aria-pressed', on); mute.title = on ? 'Turn sounds on' : 'Turn sounds off'; };
+  const setMuted = (on) => { sounds.muted = on; if (on) sounds.play('hush'); localStorage.setItem('muted', on ? '1' : ''); mute.setAttribute('aria-pressed', on); mute.title = on ? 'Turn sounds on' : 'Turn sounds off'; };
   setMuted(localStorage.getItem('muted') === '1');
   mute.addEventListener('click', (e) => { setMuted(!sounds.muted); sounds.play('on'); if (e.detail) canvas.focus({ focusVisible: false }); }); // after a mouse click, space works the machine again
   window.addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'm' && !e.repeat) mute.click(); });
@@ -23,7 +23,7 @@ document.fonts.load('25px "Delius Swash Caps"').finally(() => {
   canvas.addEventListener('pointermove', (e) => { machine.move(...at(e)); point(e); });
   canvas.addEventListener('pointerleave', () => machine.move(-1, -1));
   for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, () => machine.up());
-  canvas.addEventListener('keydown', (e) => { const act = { ArrowUp: () => machine.add(1), ArrowRight: () => machine.add(1), ArrowDown: () => machine.add(-1), ArrowLeft: () => machine.add(-1), ' ': () => machine.toggle(), Enter: () => machine.pour(), w: () => machine.toggleBook(), W: () => machine.toggleBook() }[e.key]; if (act) { e.preventDefault(); act(); } });
+  canvas.addEventListener('keydown', (e) => { const act = { ArrowUp: () => machine.add(1), ArrowRight: () => machine.add(1), ArrowDown: () => machine.add(-1), ArrowLeft: () => machine.add(-1), ' ': () => machine.toggle(), Enter: () => machine.pour(), Backspace: () => machine.take(), '-': () => machine.take(), w: () => machine.toggleBook(), W: () => machine.toggleBook() }[e.key]; if (act) { e.preventDefault(); act(); } });
   window.addEventListener('beforeunload', keep);
 
   // The minutes keep going in the background; a gap this long means the computer slept.
