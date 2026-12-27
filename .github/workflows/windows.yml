@@ -19,20 +19,31 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run dist
-      - name: Install it and check that it opens
+      - name: Install it over the first release and check that it opens
         shell: pwsh
         run: |
-          Start-Process dist/Snail-and-Strawberry-Setup.exe -ArgumentList '/S' -Wait
-          $exe = Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter 'Snail and Strawberry.exe' | Select-Object -First 1
+          $old = "$env:RUNNER_TEMP/old.exe"
+          Invoke-WebRequest https://github.com/SafaSalam/snail-and-strawberry/releases/download/v0.1.0/Snail-and-Strawberry-Setup.exe -OutFile $old
+          Start-Process $old -ArgumentList '/S' -Wait
+          $data = New-Item -ItemType Directory -Force "$env:APPDATA/Snail and Strawberry"
+          Set-Content "$data/kept.txt" 'kept'
+          Start-Process dist/Popcorn-Setup.exe -ArgumentList '/S' -Wait
+          $exe = Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter 'Popcorn.exe' | Select-Object -First 1
           if (-not $exe) { throw 'The app was not installed' }
           $app = Start-Process $exe.FullName -PassThru
           Start-Sleep 10
           if ($app.HasExited) { throw "The app closed with code $($app.ExitCode)" }
           Stop-Process -Id $app.Id
+          if (Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter 'Snail and Strawberry.exe') { throw 'The old app is still installed' }
+          $links = Get-ChildItem "$env:USERPROFILE/Desktop", "$env:APPDATA/Microsoft/Windows/Start Menu" -Recurse -Filter '*.lnk' | Where-Object Name -In 'Snail and Strawberry.lnk', 'Popcorn.lnk'
+          $links | ForEach-Object FullName
+          if ($links.Name -contains 'Snail and Strawberry.lnk') { throw 'An old shortcut was left behind' }
+          if (-not (Test-Path "$data/kept.txt")) { throw 'The saved hours were removed' }
+          if (-not (Test-Path "$data/Local Storage")) { throw 'The app is not using the saved hours' }
       - uses: actions/upload-artifact@v4
         with:
-          name: Snail-and-Strawberry-Setup
-          path: dist/Snail-and-Strawberry-Setup.exe
+          name: Popcorn-Setup
+          path: dist/Popcorn-Setup.exe
           if-no-files-found: error
   release:
     if: startsWith(github.ref, 'refs/tags/v')
@@ -46,16 +57,16 @@ jobs:
         run: test "$GITHUB_REF_NAME" = "v$(jq -r .version package.json)"
       - uses: actions/download-artifact@v4
         with:
-          name: Snail-and-Strawberry-Setup
+          name: Popcorn-Setup
       - name: Publish the installer
         run: |
-          title="Snail and Strawberry $GITHUB_REF_NAME"
+          title="Popcorn $GITHUB_REF_NAME"
           notes=.github/release-notes.md
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             gh release edit "$GITHUB_REF_NAME" --title "$title" --notes-file "$notes"
           else
             gh release create "$GITHUB_REF_NAME" --verify-tag --title "$title" --notes-file "$notes"
           fi
-          gh release upload "$GITHUB_REF_NAME" Snail-and-Strawberry-Setup.exe --clobber
+          gh release upload "$GITHUB_REF_NAME" Popcorn-Setup.exe --clobber
         env:
           GH_TOKEN: ${{ github.token }}

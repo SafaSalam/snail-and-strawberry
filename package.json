@@ -1,8 +1,8 @@
 {
-  "name": "snail-and-strawberry",
-  "productName": "Snail and Strawberry",
-  "version": "0.3.0",
-  "description": "A focus app with no clock: wind a snail's glass shell and work until it is full of light.",
+  "name": "popcorn",
+  "productName": "Popcorn",
+  "version": "0.4.0",
+  "description": "A focus app that pops one kernel for every minute you work.",
   "main": "src/main.js",
   "private": true,
   "scripts": {
@@ -17,7 +17,7 @@
   "dependencies": {
     "@fontsource/delius-swash-caps": "^6.0.0"
   },
-  "author": "Snail and Strawberry",
+  "author": "Popcorn",
   "build": {
     "appId": "app.snail-and-strawberry",
     "files": [
@@ -31,7 +31,7 @@
     "nsis": {
       "oneClick": true,
       "perMachine": false,
-      "artifactName": "Snail-and-Strawberry-Setup.${ext}"
+      "artifactName": "Popcorn-Setup.${ext}"
     }
   }
 }
