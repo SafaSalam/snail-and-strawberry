@@ -37,3 +37,14 @@ test('sounds answer what happens, and it is quiet between pops', () => {
 test('minutes are added to the day they happened on', () => { const log = [{ day: '2026-03-02', minutes: 25 }]; addMinutes(log, '2026-03-02', 1); addMinutes(log, '2026-03-03', 1); addMinutes(log, '2026-03-03', 1); assert.deepEqual(log, [{ day: '2026-03-02', minutes: 26 }, { day: '2026-03-03', minutes: 2 }]); });
 test('the week shows the last seven days', () => { const now = new Date(2026, 2, 3), w = week([{ day: dayKey(now), minutes: 25 }, { day: '2026-02-25', minutes: 40 }, { day: '2026-02-24', minutes: 9 }], now); assert.equal(w.length, 7); assert.equal(w[6].total, 25); assert.equal(w[0].total, 40); });
 test('hours are told in words', () => { for (const [m, words] of [[0, 'nothing yet'], [2, 'a minute or two'], [15, 'a quarter of an hour'], [30, 'about half an hour'], [90, 'an hour and a half'], [150, 'two and a half hours']]) assert.equal(spell(m), words); });
+test('kernels can be taken back out of the machine', () => {
+  let ready = 0, pops = 0; const m = make({ kernels: 20, onReady: () => ready++, onPop: () => pops++ }); m.toggle(); run(m, 58); const part = m.state.part;
+  click(m, 576, 322); assert.equal(m.left(), 19); assert.ok(m.state.on && m.state.part === part, 'the minute carries on'); run(m, 3); assert.equal(pops, 1); assert.equal(m.left(), 18); assert.equal(m.state.outs.length, 0);
+  m.down(576, 322); run(m, 6); m.up(); assert.equal(m.left(), 0); assert.equal(m.state.on, false); assert.equal(m.state.part, 0); run(m, 90); assert.equal(ready, 0); assert.equal(pops, 1); assert.equal(m.take(), false); assert.equal(m.hit(576, 322), 'machine');
+});
+test('taking one out leaves the kernel that is about to pop for last', () => { const m = make({ kernels: 3 }); m.toggle(); run(m, 30); const hot = m.state.hot; assert.ok(hot); m.take(); m.take(); assert.deepEqual([...m.corn.all], [hot]); });
+test('the tune plays when the last kernel pops, and anything the user does ends it', () => {
+  const heard = [], m = make({ kernels: 1, onSound: (n) => heard.push(n) }), finish = () => { m.toggle(); for (let i = 0; i < 1300 && !m.state.cheer; i++) m.tick(0.05); m.draw(ctx()); };
+  finish(); assert.ok(heard.includes('ready')); assert.ok(!heard.includes('hush')); run(m, 5); m.draw(ctx()); click(m, 700, 300); assert.ok(heard.includes('hush')); assert.equal(m.state.cheer, 0);
+  heard.length = 0; click(m, 700, 300); assert.deepEqual(heard, []); m.add(1); m.pour(); run(m, 4); m.toggle(); finish(); heard.length = 0; run(m, 20); assert.equal(m.state.cheer, 0); assert.ok(!heard.includes('hush'), 'it ends by itself');
+});
