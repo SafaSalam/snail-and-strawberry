@@ -1,6 +1,6 @@
 // A popcorn machine for working hours. One kernel is one minute: it pops when the minute is up.
 function createMachine({ speed = 1, kernels = 0, part = 0, log = [], onPop = () => {}, onReady = () => {}, onSound = () => {}, still = false, font = 'sans-serif' } = {}) {
-  const MOST = 120, HOLD = 60, TAKE = [576, 322], REST = [838, 382], LIFT = [838, 316], POUR = [517, 34];
+  const MOST = 120, HOLD = 60, TUNE_LENGTH = 17.2, BAR = 0.99, TAKE = [576, 322], REST = [838, 382], LIFT = [838, 316], POUR = [517, 34];
   const S = { t: 0, on: false, part, load: 0, hops: [], outs: [], scoop: { x: REST[0], y: REST[1], a: 0, mode: 'rest', wait: 0 }, press: null, pops: [], steam: [], light: 0.35, flash: 0, shake: 0, cheer: 0, week: false, open: 0, page: 9, over: '', look: [0, 0], used: false, hot: null, log };
   const kernel = paintKernel(false), ember = paintKernel(true), pops = [3, 14, 29, 41, 58, 77].map(paintPopcorn), back = paintBack(), front = paintFront(), jar = paintJar(kernel), bag = paintBag(pops), pile = createPile();
   const corn = createKernels((v) => onSound('clink', v));
@@ -8,8 +8,10 @@ function createMachine({ speed = 1, kernels = 0, part = 0, log = [], onPop = () 
   const full = (n) => n <= 130 ? n : 130 + Math.min(110, (n - 130) * 0.3); for (let i = Math.floor(full(today())); i > 0; i--) settle(); if (kernels) corn.fill(Math.min(kernels, MOST));
   const left = () => corn.count() + (S.scoop.mode === 'pour' ? S.load : 0), room = () => Math.min(HOLD, MOST - corn.count());
   const inScoop = (i) => { const s = S.scoop, [x, y, r] = HEAP[i], c = Math.cos(s.a), n = Math.sin(s.a); return [s.x + x * c - y * n, s.y + x * n + y * c, r + s.a]; };
+  // The tune and the dancing stop as soon as the user does anything.
+  const hush = () => { if (S.cheer > 0) { S.cheer = 0; onSound('hush'); } };
   const add = (d) => {
-    if (S.scoop.mode === 'pour') return false; S.used = true;
+    hush();     if (S.scoop.mode === 'pour') return false; S.used = true;
     if (d > 0 && S.load < room()) { S.hops.push({ i: S.load, t: 0, x: REST[0] + (Math.random() < 0.5 ? -1 : 1) * (50 + Math.random() * 14), y: 436 }); S.load++; onSound('fill', S.load); return true; }
     if (d < 0 && S.load > 0) { S.load--; S.hops = S.hops.filter((h) => h.i < S.load); const [x, y] = inScoop(S.load); S.hops.push({ out: true, t: 0, x, y }); onSound('back'); return true; } return false;
   };
@@ -18,7 +20,7 @@ function createMachine({ speed = 1, kernels = 0, part = 0, log = [], onPop = () 
     if (S.scoop.mode === 'pour') return false; const k = corn.ready().sort((a, b) => (a === S.hot) - (b === S.hot) || a.y - b.y)[0]; if (!k) return false;
     corn.remove(k); if (S.hot === k) S.hot = null; S.outs.push({ x: k.x, y: k.y, t: 0 }); onSound('back'); if (!corn.count()) { S.on = false; S.part = 0; } return true;
   };
-  const pour = () => { if (S.load && S.scoop.mode !== 'pour') { S.scoop.mode = 'pour'; S.scoop.wait = 0; S.scoop.each = clamp(2 / S.load, 0.028, 0.09); S.hops = []; S.cheer = 0; } };
+  const pour = () => { hush(); if (S.load && S.scoop.mode !== 'pour') { S.scoop.mode = 'pour'; S.scoop.wait = 0; S.scoop.each = clamp(2 / S.load, 0.028, 0.09); S.hops = []; } };
   const pop = (k, quiet) => {
     corn.remove(k); S.hot = null; onPop(1); if (quiet) { settle(); return; }
     corn.kick(k.x, k.y, 2.4); const way = k.x < M.x ? (Math.random() < 0.75 ? -1 : 1) : (Math.random() < 0.75 ? 1 : -1); S.pops.push({ x: k.x, y: Math.min(k.y, M.rim + 10), vx: way * (125 + Math.random() * 95), vy: -(330 + Math.random() * 90), rot: Math.random() * TAU, vr: way * (3 + Math.random() * 6), t: 0, s: Math.floor(Math.random() * 6), k: 0.82 + Math.random() * 0.2 });
@@ -28,11 +30,11 @@ function createMachine({ speed = 1, kernels = 0, part = 0, log = [], onPop = () 
   return {
     state: S, corn, pile, left, add, pour, take,
     hit(x, y) { if (S.week) return 'page'; const s = S.scoop; if (S.load && s.mode === 'rest') { if (near(x, y, 764, 226, 24)) return 'less'; if (near(x, y, 912, 226, 24)) return 'more'; } if (S.load && s.mode !== 'pour' && x > s.x - 84 && x < s.x + 156 && y > s.y - 50 && y < s.y + 48) return 'scoop'; if (corn.count() && s.mode !== 'pour' && near(x, y, ...TAKE, 24)) return 'take'; if (x > 752 && x < 924 && y > 330 && y < 600) return 'jar'; if (x > 40 && x < 184 && y > 420 && y < 600) return 'bag'; if (x > 216 && x < 644 && y > 90 && y < 600) return 'machine'; return ''; },
-    down(x, y) { const h = this.hit(x, y); S.look = [x, y]; if (h === 'page' || h === 'bag') this.toggleBook(); if (h === 'machine') this.toggle(); if (h === 'jar' || h === 'more' || h === 'less') { add(h === 'less' ? -1 : 1); S.press = { d: h === 'less' ? -1 : 1, t: 0, next: 0.38 }; } if (h === 'take') { take(); S.press = { d: -2, t: 0, next: 0.38 }; } if (h === 'scoop') { S.press = { drag: true, x, y, dx: S.scoop.x - x, dy: S.scoop.y - y, moved: false }; S.scoop.mode = 'held'; } return h; },
+    down(x, y) { const h = this.hit(x, y); hush(); S.look = [x, y]; if (h === 'page' || h === 'bag') this.toggleBook(); if (h === 'machine') this.toggle(); if (h === 'jar' || h === 'more' || h === 'less') { add(h === 'less' ? -1 : 1); S.press = { d: h === 'less' ? -1 : 1, t: 0, next: 0.38 }; } if (h === 'take') { take(); S.press = { d: -2, t: 0, next: 0.38 }; } if (h === 'scoop') { S.press = { drag: true, x, y, dx: S.scoop.x - x, dy: S.scoop.y - y, moved: false }; S.scoop.mode = 'held'; } return h; },
     move(x, y) { S.look = [x, y]; S.over = this.hit(x, y); const p = S.press; if (p && p.drag && Math.hypot(x - p.x, y - p.y) > 7) p.moved = true; },
     up() { const p = S.press; S.press = null; if (!p || !p.drag) return; S.scoop.mode = 'rest'; if (!p.moved || S.scoop.x < 690) pour(); },
-    toggle() { if (!left()) return; S.on = !S.on; onSound(S.on ? 'on' : 'off'); if (S.on) onSound('sizzle'); },
-    toggleBook() { S.week = !S.week; S.over = ''; if (S.week) S.page = 0; onSound(S.week ? 'open' : 'close'); },
+    toggle() { hush(); if (!left()) return; S.on = !S.on; onSound(S.on ? 'on' : 'off'); if (S.on) onSound('sizzle'); },
+    toggleBook() { hush(); S.week = !S.week; S.over = ''; if (S.week) S.page = 0; onSound(S.week ? 'open' : 'close'); },
     label() { return S.week ? 'This week. Today: ' + spell(today()) : S.load ? S.load + ' kernels in the scoop, ' + S.load + ' minutes. ' + words() : words(); },
     tick(real) {
       const dt = Math.min(real, 0.05), s = S.scoop, p = S.press, ease = (o, k, to, v) => { o[k] += (to - o[k]) * Math.min(1, dt * v); }; S.t += dt;
@@ -49,7 +51,7 @@ function createMachine({ speed = 1, kernels = 0, part = 0, log = [], onPop = () 
       const cooking = S.on && corn.ready().length > 0; if (cooking) {
         S.part += real * speed / 60; let n = 0; while (S.part >= 1 && corn.count()) { const ready = corn.ready(); if (!ready.length) break; S.part -= 1; pop(S.hot && ready.includes(S.hot) ? S.hot : ready[Math.floor(Math.random() * ready.length)], n++ > 2); }
         if (corn.count() && !S.hot) { const r = corn.ready().sort((a, b) => a.y - b.y); S.hot = r[Math.floor(Math.random() * Math.min(r.length, 1 + r.length * 0.4))] || null; } if (S.hot) S.hot.hot = still ? 0 : clamp(1 - (1 - S.part) * 60 / speed / Math.min(3, 40 / speed), 0, 1);
-        if (!corn.count() && s.mode !== 'pour') { S.on = false; S.part = 0; S.cheer = 7; onSound('ready'); onReady(); }
+        if (!corn.count() && s.mode !== 'pour') { S.on = false; S.part = 0; S.cheer = TUNE_LENGTH; onSound('ready'); onReady(); }
       }
       corn.tick(dt, cooking && !still ? 1 : 0);
       for (const q of S.pops) {
@@ -68,7 +70,8 @@ function createMachine({ speed = 1, kernels = 0, part = 0, log = [], onPop = () 
       g.save(); g.globalCompositeOperation = 'screen'; glow(g, 430, 380, 520, '#ffa24a', 0.42 * L + S.flash * 0.05); g.save(); g.translate(430, 606); g.scale(1, 0.13); glow(g, 0, 0, 460, '#ffb060', 0.7 * L); g.restore();
       g.beginPath(); g.rect(M.left, M.roof, 360, 330); g.clip(); glow(g, 430, 236, 330, '#ffd98a', 0.95 * L); glow(g, 430, 500, 300, '#ffb45a', 0.7 * L); g.restore();
       // the heap of popcorn, one piece for each minute done today
-      const hop = still ? 0 : Math.abs(Math.sin(t * 7)) * 9 * clamp(S.cheer - 4.5, 0, 1); g.save(); g.beginPath(); g.rect(M.left, M.roof, 360, 330); g.clip(); g.translate(0, -hop); g.drawImage(pile.canvas.c, M.x - 180, M.floor - 245, 360, 260); g.restore();
+      const song = TUNE_LENGTH - S.cheer - 0.7, dance = still || S.cheer <= 0 || song < 0 ? 0 : clamp(S.cheer, 0, 1), beat = (song / BAR * 3) % 3, hop = dance * Math.sin((beat % 1) * Math.PI) * (beat < 1 ? 11 : 5); g.save(); g.beginPath(); g.rect(M.left, M.roof, 360, 330); g.clip(); g.translate(0, -hop); g.drawImage(pile.canvas.c, M.x - 180, M.floor - 245, 360, 260); g.restore();
+      if (dance) for (let i = 0; i < 7; i++) { const x = 282 + i * 49, q = (song / BAR + (i % 2) / 2 + 1) % 1; stamp(g, pops[i % 6], x, pile.top(x) + 6 - Math.sin(q * Math.PI) * (44 + hash(i) * 34) * dance, 0.9, q * TAU * (i % 2 ? 1 : -1)); }
       // the kettle hangs from the roof
       const sway = Math.sin(t * 31) * S.shake * 2.2; g.save(); g.translate(sway, 0); g.lineCap = 'round'; for (const x of [M.x - M.a - 10, M.x + M.a + 10]) { g.strokeStyle = '#7d4a22'; g.lineWidth = 8; g.beginPath(); g.moveTo(x, 206); g.lineTo(x, M.rim + 2); g.stroke(); g.strokeStyle = '#f0c06a'; g.lineWidth = 3; g.beginPath(); g.moveTo(x - 1.5, 206); g.lineTo(x - 1.5, M.rim); g.stroke(); }
       const heat = S.on ? 1 : 0.12; g.strokeStyle = '#4b2018'; g.lineWidth = 8; g.beginPath(); g.ellipse(M.x, M.rim + 8, M.a - 10, M.b + 2, 0, 0.75, Math.PI - 0.75); g.stroke(); g.save(); g.shadowColor = '#ff7a2c'; g.shadowBlur = 24 * heat; g.strokeStyle = S.on ? '#ff9a4a' : '#8a4630'; g.lineWidth = 4; g.stroke(); g.restore();
@@ -79,7 +82,7 @@ function createMachine({ speed = 1, kernels = 0, part = 0, log = [], onPop = () 
       for (const q of S.steam) { g.fillStyle = ball(g, q.x, q.y, q.r * (1 + q.t * 1.6), [[0, 'rgba(255,246,228,' + 0.3 * Math.sin(q.t * Math.PI) + ')'], [1, 'rgba(255,246,228,0)']]); ell(g, q.x, q.y, q.r * (1 + q.t * 1.6)); }
       for (const q of S.pops) { const grow = clamp(q.t / 0.13, 0, 1); if (q.t < 0.16) { g.save(); g.globalCompositeOperation = 'screen'; glow(g, q.x, q.y, 60, '#fff0b0', 1 - q.t / 0.16); g.restore(); } stamp(g, pops[q.s], q.x, q.y, q.k * (0.35 + 0.65 * grow + 0.22 * Math.sin(grow * Math.PI)), q.rot); }
       g.drawImage(front.c, 0, 0, 1000, 660);
-      for (let i = 0; i < 10; i++) { const x = 259.8 + i * 37.8, lit = S.cheer > 0 && !still ? (Math.floor(t * 9) + i) % 3 === 0 ? 1 : 0.25 : L * (0.75 + 0.25 * S.flash); g.save(); g.globalCompositeOperation = 'screen'; glow(g, x, 204, 24, '#ffcf6e', lit * 0.8); g.restore(); g.fillStyle = ball(g, x, 204, 5.5, [[0, '#fffbe2'], [0.6, lit > 0.5 ? '#ffe08a' : '#c99a5a'], [1, '#b06a24']]); ell(g, x, 204, 5); }
+      for (let i = 0; i < 10; i++) { const x = 259.8 + i * 37.8, lit = S.cheer > 0 && !still ? (Math.floor(song / BAR * 3) + 30 + i) % 3 === 0 ? 1 : 0.25 : L * (0.75 + 0.25 * S.flash); g.save(); g.globalCompositeOperation = 'screen'; glow(g, x, 204, 24, '#ffcf6e', lit * 0.8); g.restore(); g.fillStyle = ball(g, x, 204, 5.5, [[0, '#fffbe2'], [0.6, lit > 0.5 ? '#ffe08a' : '#c99a5a'], [1, '#b06a24']]); ell(g, x, 204, 5); }
       // name plate and switch
       g.fillStyle = '#8e1029'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '25px ' + font; g.fillText(words(), 397, 567.5);
       g.fillStyle = ball(g, 583, 566, 19, [[0, '#ffe9a8'], [0.7, '#c88a3c'], [1, '#7d4a1f']], 577, 559); ell(g, 583, 566, 18); g.save(); g.translate(583, 566); g.rotate(S.on ? 0.7 : -0.7); g.fillStyle = '#6d1626'; box(g, -3.5, -15, 7, 22, 3.5); g.fill(); g.restore(); g.save(); g.globalCompositeOperation = 'screen'; glow(g, 550, 566, 16, S.on ? '#7dff9a' : '#ff6a4a', S.on ? 0.9 : 0.25); g.restore(); g.fillStyle = S.on ? '#b6ffc0' : '#7c2a2a'; ell(g, 550, 566, 4.5);
