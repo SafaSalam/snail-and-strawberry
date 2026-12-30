@@ -1,6 +1,16 @@
 # Popcorn
 
+[![Download](https://img.shields.io/badge/Download-2EA44F)](https://github.com/SafaSalam/snail-and-strawberry/releases/latest)
+![Electron](https://img.shields.io/badge/Electron-47848F?logo=electron&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=black)
+
 A focus app that is a popcorn machine. One kernel is one minute. Scoop as many as you want to work, pour them in, and one pops every minute until the popcorn is ready.
+
+| The machine | Your week |
+| --- | --- |
+| ![The machine](docs/screenshots/machine.jpg) | ![Your week](docs/screenshots/week.jpg) |
+
+<sub>The week shown is sample data.</sub>
 
 - Hold the jar to fill the scoop. Use − and + to change the number.
 - Tap the scoop, or drag it over the machine, to pour. The machine holds 120 kernels, and you can add more while it runs.
