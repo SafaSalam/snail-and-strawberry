@@ -6,6 +6,12 @@
 
 A focus app that is a popcorn machine. One kernel is one minute. Scoop as many as you want to work, pour them in, and one pops every minute until the popcorn is ready.
 
+| The machine | Your week |
+| --- | --- |
+| ![The machine](docs/screenshots/machine.jpg) | ![Your week](docs/screenshots/week.jpg) |
+
+<sub>The week shown is sample data.</sub>
+
 - Hold the jar to fill the scoop. Use − and + to change the number.
 - Tap the scoop, or drag it over the machine, to pour. The machine holds 120 kernels, and you can add more while it runs.
 - Added too many? Hold the − on the machine and they hop back into the jar.
